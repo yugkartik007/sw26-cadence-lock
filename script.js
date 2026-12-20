@@ -564,17 +564,23 @@
 
     const themeBtn = $('theme-toggle');
     const savedTheme = safeLoad('cadence-lock.theme.v1');
-    if (savedTheme === 'dark') {
-      document.documentElement.dataset.theme = 'dark';
-      if (themeBtn) { themeBtn.textContent = 'Light'; themeBtn.setAttribute('aria-pressed', 'true'); }
+    function applyTheme(dark) {
+      document.documentElement.dataset.theme = dark ? 'dark' : '';
+      if (themeBtn) themeBtn.setAttribute('aria-checked', String(dark));
+      safeSave('cadence-lock.theme.v1', dark ? 'dark' : 'light');
     }
+    if (savedTheme === 'dark') applyTheme(true);
     if (themeBtn) {
       themeBtn.addEventListener('click', () => {
         const dark = document.documentElement.dataset.theme !== 'dark';
-        document.documentElement.dataset.theme = dark ? 'dark' : '';
-        themeBtn.textContent = dark ? 'Light' : 'Dark';
-        themeBtn.setAttribute('aria-pressed', String(dark));
-        safeSave('cadence-lock.theme.v1', dark ? 'dark' : 'light');
+        const rect = themeBtn.getBoundingClientRect();
+        document.documentElement.style.setProperty('--tx', (rect.left + rect.width / 2) + 'px');
+        document.documentElement.style.setProperty('--ty', (rect.top + rect.height / 2) + 'px');
+        if (document.startViewTransition && !reduced) {
+          document.startViewTransition(() => applyTheme(dark));
+        } else {
+          applyTheme(dark);
+        }
       });
     }
 
