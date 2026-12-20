@@ -33,3 +33,16 @@ Just open `index.html` in any browser. No build step or packages needed.
   For example, if the saved gap is 200ms and you type 300ms (a 100ms difference):
   - At the default ±150ms tolerance, that gap scores `1 - 100/150 = 0.33` (33%).
   - Moving the tolerance slider changes `tolMs` directly—tightening it to ±100ms drops that gap to 0, while widening it to ±250ms raises it to 0.60 (60%)—and `onToleranceInput()` re-runs `scoreAttempt()` on the last attempt so you see the score and bar colors update immediately.
+
+## How I built it
+
+1. Started with the keystroke capture (`performance.now()` on keydown) and input guards so pasting, held-down key repeats, and modifier keys don't corrupt the timing array.
+2. Built the 3-pass enrollment flow, averaged the inter-key gaps into a profile, and saved it to `localStorage`.
+3. Added live verification with per-key breakdown bars, tolerance slider re-scoring, Strict ms vs Normalized modes, and recent attempt history.
+4. Added `Simulate Impostor`, the protected vault note, and the light/dark glass UI.
+
+## Issues & bugs I ran into
+
+- **Normalized mode scoring stricter than Strict ms:** My first normalized formula penalized small pauses too harshly at normal typing speeds, so a rhythm that passed in Strict ms failed in Normalized. Switched it to compare relative gap ratios against the mean gap so typing faster or slower at the same rhythm still passes.
+- **Stale text after switching profiles:** After enrolling a new passphrase, the verify input still held text from the previous profile, and `Re-enroll` and `Clear Profile` felt identical. Separated them so `Re-enroll` keeps the profile name/context ready to re-record while `Clear Profile` wipes `localStorage` and resets all inputs cleanly.
+- **Dark mode contrast & header alignment:** The theme toggle and status pill initially broke their container bounds on smaller widths and lost icon contrast in dark mode; fixed the flex wrapping and dark-mode token colors.
