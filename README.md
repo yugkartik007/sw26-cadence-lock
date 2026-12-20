@@ -6,7 +6,7 @@ Live demo: https://yugkartik007.github.io/sw26-cadence-lock/
 
 ![Enrollment](screenshots/enroll.png)
 ![Verification and cadence bars](screenshots/verify.png)
-![Paste block and input hygiene](screenshots/hygiene.png)
+![Paste block and input hygiene](screenshots/paste-block.png)
 
 Demo video: [screenshots/demo.mov](screenshots/demo.mov)
 
