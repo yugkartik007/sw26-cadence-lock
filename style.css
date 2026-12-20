@@ -138,24 +138,20 @@ body {
   border-radius: 10px; padding: 6px 10px; font-size: 13px;
   box-shadow: 0 4px 12px rgba(23, 100, 95, 0.25);
 }
-.brand-svg { display: block; overflow: visible; }
-.stroke-fill-text {
-  font-family: var(--font-body);
-  font-size: 32px; font-weight: 800; letter-spacing: 0.02em;
-  fill: var(--ink);
-  fill-opacity: 0;
-  stroke: var(--ink);
-  stroke-width: 1.5;
-  stroke-dasharray: 420;
-  stroke-dashoffset: 420;
-  animation: stroke-to-fill 4.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+.brand-shimmer {
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 2.6vw, 26px); font-weight: 700;
+  letter-spacing: -0.02em; display: block;
+  background: linear-gradient(110deg, var(--ink) 32%, var(--accent-2) 48%, #5AC8FA 54%, var(--accent-2) 60%, var(--ink) 76%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer 5.5s ease-in-out infinite;
 }
-@keyframes stroke-to-fill {
-  0%   { stroke-dashoffset: 420; fill-opacity: 0; stroke-opacity: 0.9; }
-  38%  { stroke-dashoffset: 0;   fill-opacity: 0; stroke-opacity: 1; }
-  55%  { stroke-dashoffset: 0;   fill-opacity: 1; stroke-opacity: 0; }
-  82%  { stroke-dashoffset: 0;   fill-opacity: 1; stroke-opacity: 0; }
-  100% { stroke-dashoffset: 420; fill-opacity: 0; stroke-opacity: 0.85; }
+@keyframes text-shimmer {
+  0%, 100% { background-position: 100% 0; }
+  50%      { background-position: 0% 0; }
 }
 .brand-text small {
   font-family: var(--font-body); font-size: 11px; font-weight: 500;
@@ -478,6 +474,6 @@ input[type="range"]::-moz-range-thumb {
 }
 @media (prefers-reduced-motion: reduce) {
   .btn, .round, .toast, .keyline { transition: none; animation: none; }
-  .stroke-fill-text { animation: none; stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
+  .brand-shimmer { animation: none; background: none; color: var(--ink); }
   .btn:hover { transform: none; }
 }
