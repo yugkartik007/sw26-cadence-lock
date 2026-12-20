@@ -543,6 +543,22 @@
     bindVis(els.toggleEnrollVis, els.enrollInput);
     bindVis(els.toggleVerifyVis, els.verifyInput);
 
+    const themeBtn = $('theme-toggle');
+    const savedTheme = safeLoad('cadence-lock.theme.v1');
+    if (savedTheme === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+      if (themeBtn) { themeBtn.textContent = 'Light'; themeBtn.setAttribute('aria-pressed', 'true'); }
+    }
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const dark = document.documentElement.dataset.theme !== 'dark';
+        document.documentElement.dataset.theme = dark ? 'dark' : '';
+        themeBtn.textContent = dark ? 'Light' : 'Dark';
+        themeBtn.setAttribute('aria-pressed', String(dark));
+        safeSave('cadence-lock.theme.v1', dark ? 'dark' : 'light');
+      });
+    }
+
     els.verifyInput.addEventListener('input', () => {
       renderCadence(gapsFrom(liveStamps));
       if (els.verdict && els.verdict.classList.contains('show')) els.verdict.className = 'verdict';
