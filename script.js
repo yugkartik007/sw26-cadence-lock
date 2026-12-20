@@ -361,13 +361,17 @@
     let t = performance.now();
     const stamps = [t];
     for (let i = 0; i < profile.perPos.length; i++) {
-      const jitter = profile.perPos[i].mean * (1.8 + Math.random() * 1.4) + 60;
+      const exp = profile.perPos[i].mean;
+      // Alternate rushed bursts and awkward pauses so BOTH raw ms and relative shape fail
+      const factor = (i % 2 === 0) ? (0.3 + Math.random() * 0.2) : (2.2 + Math.random() * 1.4);
+      const jitter = Math.max(25, exp * factor + (i % 2 ? 120 : 0));
       t += jitter;
       stamps.push(t);
     }
     liveStamps = stamps;
     renderCadence(gapsFrom(liveStamps));
     submitVerify();
+    toast('Simulated impostor attempt with mismatched cadence.', 'info');
   }
 
   function showVerdict(result, passed, note, gaps, tolMs, mode, isTextMismatch) {
