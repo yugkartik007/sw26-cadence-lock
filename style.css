@@ -61,25 +61,26 @@ body {
   border-radius: 10px; padding: 6px 10px; font-size: 13px;
   box-shadow: 0 4px 12px rgba(23, 100, 95, 0.25);
 }
-.brand-text strong {
+.brand-svg { display: block; overflow: visible; }
+.stroke-fill-text {
   font-family: var(--font-serif);
-  font-size: clamp(20px, 2.5vw, 24px); font-weight: 700;
-  letter-spacing: -0.02em; display: block;
-  background: linear-gradient(110deg, #1D1D1F 30%, #0071E3 48%, #5AC8FA 54%, #0071E3 60%, #1D1D1F 76%);
-  background-size: 240% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: text-shimmer 5.5s ease-in-out infinite;
+  font-size: 26px; font-weight: 700; letter-spacing: -0.02em;
+  fill: var(--ink);
+  fill-opacity: 0;
+  stroke: var(--accent-2);
+  stroke-width: 1.25;
+  stroke-dasharray: 280;
+  stroke-dashoffset: 280;
+  animation: stroke-to-fill 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-@keyframes text-shimmer {
-  0%, 100% { background-position: 100% 0; }
-  50%      { background-position: 0% 0; }
+@keyframes stroke-to-fill {
+  0%   { stroke-dashoffset: 280; fill-opacity: 0; }
+  65%  { stroke-dashoffset: 0;   fill-opacity: 0; stroke-opacity: 1; }
+  100% { stroke-dashoffset: 0;   fill-opacity: 1; stroke-opacity: 0; }
 }
-.brand-text strong .hl { color: var(--accent); }
 .brand-text small {
-  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em;
-  color: var(--muted); display: block;
+  font-family: var(--font-body); font-size: 11px; font-weight: 500;
+  color: var(--muted); display: block; margin-top: 1px;
 }
 .badge {
   font-family: var(--font-mono); font-size: 11px; font-weight: 600;
@@ -154,9 +155,8 @@ h1 {
 @media (max-width: 520px) { .rounds { grid-template-columns: 1fr; } }
 
 .field-label {
-  display: block; font-family: var(--font-mono); font-size: 11px;
-  font-weight: 600; letter-spacing: 0.06em; color: var(--muted);
-  margin: 0 0 8px; text-transform: uppercase;
+  display: block; font-family: var(--font-body); font-size: 12.5px;
+  font-weight: 600; color: var(--muted); margin: 0 0 8px;
 }
 .keyline {
   width: 100%; font-family: var(--font-mono); font-size: 17px;
@@ -208,7 +208,7 @@ h1 {
   border: var(--border); border-radius: 14px; background: var(--surface);
   box-shadow: var(--specular); padding: 11px 14px;
 }
-.stat small { display: block; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .06em; color: var(--muted); }
+.stat small { display: block; font-family: var(--font-body); font-size: 11px; font-weight: 500; color: var(--muted); }
 .stat strong { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 16px; color: var(--accent-2); }
 
 .tuner {
@@ -261,8 +261,8 @@ input[type="range"]::-moz-range-thumb {
 .cadence-legend .dot.ok { background: var(--accent-2); }
 .cadence-legend .dot.bad { background: var(--accent); }
 .section-label {
-  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
-  letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px; text-transform: uppercase;
+  font-family: var(--font-body); font-size: 13px; font-weight: 600;
+  color: var(--ink); margin: 0 0 12px;
 }
 .cadence-track {
   display: flex; align-items: flex-end; gap: 8px; min-height: 148px;
@@ -337,6 +337,6 @@ input[type="range"]::-moz-range-thumb {
 }
 @media (prefers-reduced-motion: reduce) {
   .btn, .round, .toast, .keyline { transition: none; animation: none; }
-  .brand-text strong { animation: none; background: none; color: var(--ink); }
+  .stroke-fill-text { animation: none; stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
   .btn:hover { transform: none; }
 }
