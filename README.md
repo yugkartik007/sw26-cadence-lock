@@ -14,7 +14,7 @@ index.html · style.css · script.js · README.md
 
 ## Live demo
 
-_Deploy link goes here (Vercel / GitHub Pages / Netlify / Cloudflare Pages)._
+https://yugkartik007.github.io/sw26-cadence-lock/
 
 ## Screenshot
 
