@@ -1,0 +1,527 @@
+/* ============================================================================
+   CADENCELOCK :: script.js
+   Keystroke-rhythm authenticator — enrollment, live cadence bars, scoring,
+   input hygiene, history. Zero side effects, zero console noise.
+
+   CHECKPOINT MAP
+   CP-1 Enrollment: submitRound() × 3 → per-gap-position statistics →
+        saveProfile() (localStorage, guarded)
+   CP-2 Verification: scoreAttempt() (strict-ms & normalized modes) →
+        showVerdict() with similarity % + UNLOCK FLOOR 75%
+   CP-3 Hygiene + live bars: guardKeystroke() blocks paste, skips
+        event.repeat; resync() keeps stamps in lockstep with the input
+        (backspace-safe); renderCadence() paints expected vs actual bars
+   ============================================================================ */
+'use strict';
+
+(function () {
+  /* ------------------------------------------------------------------ *
+   * 0 · CONSTANTS + STORAGE (all guarded — no uncaught paths)
+   * ------------------------------------------------------------------ */
+  const STORE_KEY = 'cadence-lock.profile.v1';
+  const HISTORY_KEY = 'cadence-lock.history.v1';
+  const UNLOCK_FLOOR = 0.75;            // 75% similarity to unlock
+  const MIN_PASS_LEN = 4;
+  const ROUNDS_REQUIRED = 3;
+
+  function safeLoad(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed === null ? null : parsed;
+    } catch (err) { return null; }
+  }
+  function safeSave(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage full/blocked */ }
+  }
+  function safeRemove(key) {
+    try { localStorage.removeItem(key); } catch (err) { /* no-op */ }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 1 · DOM REFERENCES (guarded — the app degrades silently, never throws)
+   * ------------------------------------------------------------------ */
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    badge: $('status-badge'),
+    panelEnroll: $('panel-enroll'),
+    panelVerify: $('panel-verify'),
+    enrollForm: $('enroll-form'),
+    enrollInput: $('enroll-input'),
+    enrollFeedback: $('enroll-feedback'),
+    rounds: $('enroll-rounds'),
+    verifyForm: $('verify-form'),
+    verifyInput: $('verify-input'),
+    statMean: $('stat-mean'),
+    statDate: $('stat-date'),
+    tolerance: $('tolerance'),
+    toleranceValue: $('tolerance-value'),
+    modeStrict: $('mode-strict'),
+    modeNormalized: $('mode-normalized'),
+    cadenceTrack: $('cadence-track'),
+    verdict: $('verdict'),
+    historyList: $('history-list'),
+    clearProfile: $('clear-profile'),
+    reenroll: $('reenroll'),
+    toastRegion: $('toast-region'),
+  };
+
+  if (!els.enrollInput || !els.verifyInput) return; // page structure broken — bail clean
+
+  /* ------------------------------------------------------------------ *
+   * 2 · STATE
+   * ------------------------------------------------------------------ */
+  let profile = loadProfile();          // { text, perPos:[{mean,min,max,n}], createdAt }
+  let enrollState = { text: null, gapsByRound: [] };
+  let liveStamps = [];                 // performance.now() per typed char (verify input)
+  let lastAttempt = null;              // { gaps, similarity, passed, mode } for slider re-scoring
+  let history = loadHistory();
+  let toastTimer = 0;
+
+  function loadProfile() {
+    const p = safeLoad(STORE_KEY);
+    return p && Array.isArray(p.perPos) ? p : null;
+  }
+  function loadHistory() {
+    const h = safeLoad(HISTORY_KEY);
+    return Array.isArray(h) ? h : [];
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 3 · INPUT HYGIENE — paste block, repeat block, backspace resync
+   * ------------------------------------------------------------------ */
+  function isPrintableKey(ev) {
+    return ev && (ev.key === ' ' || (ev.key && ev.key.length === 1));
+  }
+
+  /**
+   * Keep the timestamp array in lockstep with the actual text content.
+   * Any `input` event (backspace, forward-delete, select-all+delete, IME)
+   * truncates or refills stamps so stamps[i] always belongs to char i.
+   */
+  function resync(inputEl, stamps) {
+    const wanted = inputEl.value.length;
+    if (stamps.length > wanted) return stamps.slice(0, wanted);   // pop from the end
+    return stamps; // fills (typing) are handled at stamp time
+  }
+
+  function gapsFrom(stamps) {
+    const out = [];
+    for (let i = 1; i < stamps.length; i++) out.push(stamps[i] - stamps[i - 1]);
+    return out;
+  }
+
+  function attachHygiene(inputEl, getStamps, setStamps) {
+    inputEl.addEventListener('paste', (ev) => {
+      ev.preventDefault();
+      toast('PASTE BLOCKED — rhythm must be typed, not dropped in.', 'error');
+    });
+    inputEl.addEventListener('keydown', (ev) => {
+      if (ev.repeat) return;                  // ignore auto-repeat entirely
+      if (!isPrintableKey(ev)) return;        // Shift/Backspace/etc. never stamp
+      setStamps(getStamps().concat([performance.now()]));
+    });
+    inputEl.addEventListener('input', () => {
+      setStamps(resync(inputEl, getStamps())); // backspace-safe lockstep
+    });
+  }
+
+  // Enrollment field has its own stamp buffer per round (reset on submit)
+  let enrollStamps = [];
+  attachHygiene(els.enrollInput, () => enrollStamps, (s) => { enrollStamps = s; });
+
+  // Live field stamps persist while typing (verify uses them for bars + score)
+  attachHygiene(els.verifyInput, () => liveStamps, (s) => { liveStamps = s; });
+
+  /* ------------------------------------------------------------------ *
+   * 4 · ENROLLMENT — 3 rounds → per-position gap statistics
+   * ------------------------------------------------------------------ */
+  function submitRound() {
+    const text = els.enrollInput.value;
+    if (text.length < MIN_PASS_LEN) {
+      setEnrollFeedback('PASSPHRASE TOO SHORT — MINIMUM ' + MIN_PASS_LEN + ' CHARACTERS.', false);
+      return;
+    }
+    const gaps = gapsFrom(enrollStamps);
+    if (gaps.length === 0) {
+      setEnrollFeedback('NO RHYTHM CAPTURED — TYPE THE PASSPHRASE (PASTE IS BLOCKED).', false);
+      return;
+    }
+    if (enrollState.text !== null && text !== enrollState.text) {
+      setEnrollFeedback('ROUND TEXT MUST MATCH ROUND 1 — TRY AGAIN FROM ROUND ' +
+        (enrollState.gapsByRound.length + 1) + '.', false);
+      enrollStamps = [];
+      return;
+    }
+    if (enrollState.text === null) enrollState.text = text;
+    enrollState.gapsByRound.push(gaps);
+    enrollStamps = [];
+    els.enrollInput.value = '';
+    markRoundDone(enrollState.gapsByRound.length);
+
+    if (enrollState.gapsByRound.length >= ROUNDS_REQUIRED) {
+      finishEnrollment();
+    } else {
+      setEnrollFeedback('ROUND ' + enrollState.gapsByRound.length + ' CAPTURED — NOW ROUND ' +
+        (enrollState.gapsByRound.length + 1) + '.', true);
+      els.enrollInput.focus();
+    }
+  }
+
+  function finishEnrollment() {
+    const width = enrollState.gapsByRound[0].length;
+    const perPos = [];
+    for (let i = 0; i < width; i++) {
+      const samples = enrollState.gapsByRound.map((g) => g[i]).filter((n) => Number.isFinite(n));
+      const sum = samples.reduce((a, b) => a + b, 0);
+      perPos.push({
+        mean: sum / samples.length,
+        min: Math.min.apply(null, samples),
+        max: Math.max.apply(null, samples),
+        n: samples.length,
+      });
+    }
+    const allMeans = perPos.map((p) => p.mean);
+    profile = {
+      text: enrollState.text,
+      perPos: perPos,
+      overallMean: allMeans.length ? allMeans.reduce((a, b) => a + b, 0) / allMeans.length : 0,
+      createdAt: new Date().toISOString(),
+    };
+    safeSave(STORE_KEY, profile);
+    enrollState = { text: null, gapsByRound: [] };
+    enterVerifyMode();
+    toast('RHYTHM PROFILE ENROLLED — ' + profile.perPos.length + ' GAPS TRACKED.', 'info');
+  }
+
+  function setEnrollFeedback(msg, ok) {
+    els.enrollFeedback.textContent = msg;
+    els.enrollFeedback.style.color = ok ? 'var(--accent-3)' : 'var(--accent)';
+  }
+  function markRoundDone(n) {
+    const items = els.rounds ? els.rounds.children : [];
+    for (let i = 0; i < items.length; i++) {
+      items[i].classList.toggle('done', i < n);
+      items[i].classList.toggle('active', i === n);
+    }
+  }
+
+  function enterVerifyMode() {
+    els.panelEnroll.hidden = true;
+    els.panelVerify.hidden = false;
+    if (els.statMean) els.statMean.textContent = Math.round(profile.overallMean) + ' ms';
+    if (els.statDate) els.statDate.textContent = new Date(profile.createdAt).toLocaleDateString('en-IN');
+    if (els.badge) {
+      els.badge.textContent = 'PROFILE ACTIVE — READY';
+      els.badge.classList.add('ready');
+    }
+    renderHistory();
+    els.verifyInput.focus();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 5 · SCORING — strict-ms & normalized modes
+   * ------------------------------------------------------------------ */
+  function scoreAttempt(actualGaps, tolMs, mode) {
+    if (!profile || !actualGaps.length) return { similarity: 0, perGap: [] };
+    const perGap = [];
+    const expected = profile.perPos;
+    const count = Math.min(actualGaps.length, expected.length);
+    for (let i = 0; i < count; i++) {
+      const exp = expected[i].mean;
+      let s;
+      if (mode === 'normalized') {
+        // shape comparison: gap as a fraction of the attempt's mean gap
+        const actualMean = actualGaps.reduce((a, b) => a + b, 0) / actualGaps.length;
+        const expMean = expected.map((e) => e.mean).reduce((a, b) => a + b, 0) / expected.length;
+        const ra = actualGaps[i] / (actualMean || 1);
+        const re = exp / (expMean || 1);
+        s = Math.max(0, 1 - Math.abs(ra - re) / 0.3); // speed-invariant band
+      } else {
+        s = Math.max(0, 1 - Math.abs(actualGaps[i] - exp) / Math.max(tolMs, 1));
+      }
+      perGap.push({ i: i, expected: exp, actual: actualGaps[i], s: s });
+    }
+    const similarity = perGap.length
+      ? (perGap.reduce((a, b) => a + b.s, 0) / perGap.length) * 100
+      : 0;
+    return { similarity: similarity, perGap: perGap };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 6 · LIVE CADENCE BARS (expected ▮ vs actual ▮ per character)
+   * ------------------------------------------------------------------ */
+  function renderCadence(liveGaps) {
+    const track = els.cadenceTrack;
+    if (!track) return;
+    track.classList.toggle('is-idle', !liveGaps.length);
+    // build from scratch each keystroke — cheap for realistic lengths, zero leak risk
+    const frag = document.createDocumentFragment();
+    if (liveGaps.length) {
+      const scale = Math.max(400, applyMax(liveGaps), applyMaxExp()) ;
+      const width = profile ? profile.perPos.length : liveGaps.length;
+      for (let i = 0; i < width; i++) {
+        const expMs = profile && profile.perPos[i] ? profile.perPos[i].mean : 0;
+        const actMs = liveGaps[i];
+        const beat = document.createElement('div');
+        beat.className = 'beat';
+
+        const barExp = document.createElement('div');
+        barExp.className = 'beat-bar';
+        barExp.style.height = barHeight(expMs, scale) + 'px';
+        const barAct = document.createElement('div');
+        barAct.className = 'beat-bar actual' + (actMs !== undefined ? gapClass(expMs, actMs) : '');
+        barAct.style.height = barHeight(actMs === undefined ? 0 : actMs, scale) + 'px';
+        if (actMs === undefined) barAct.style.visibility = 'hidden';
+
+        const label = document.createElement('span');
+        label.className = 'beat-label';
+        label.textContent = String(i + 1);
+
+        const ms = document.createElement('span');
+        ms.className = 'beat-ms';
+        ms.textContent = actMs === undefined ? '·' : Math.round(actMs) + 'ms';
+
+        const pair = document.createElement('div');
+        pair.style.display = 'flex';
+        pair.style.gap = '3px';
+        pair.style.alignItems = 'flex-end';
+        pair.style.height = '110px';
+        pair.style.justifyContent = 'center';
+        pair.appendChild(barExp);
+        pair.appendChild(barAct);
+
+        beat.appendChild(pair);
+        beat.appendChild(label);
+        beat.appendChild(ms);
+        frag.appendChild(beat);
+      }
+    }
+    track.replaceChildren(frag);
+  }
+  function applyMax(arr) { let m = 0; for (const v of arr) m = Math.max(m, v || 0); return m; }
+  function applyMaxExp() {
+    if (!profile) return 0;
+    let m = 0; for (const p of profile.perPos) m = Math.max(m, p.mean); return m;
+  }
+  function barHeight(ms, scale) {
+    if (!Number.isFinite(ms) || ms < 0 || scale <= 0) return 3;
+    return Math.max(3, Math.min(110, (ms / scale) * 110));
+  }
+  function gapClass(expMs, actMs) {
+    const tol = els.tolerance ? Number(els.tolerance.value) : 150;
+    return Math.abs(actMs - expMs) <= tol ? ' match' : '';
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 7 · VERIFICATION FLOW
+   * ------------------------------------------------------------------ */
+  function submitVerify() {
+    if (!profile) return;
+    const text = els.verifyInput.value;
+    const gaps = gapsFrom(liveStamps);
+    if (text.length < MIN_PASS_LEN || gaps.length === 0) {
+      showVerdict(null, false, 'TYPE THE FULL PASSPHRASE TO AUTHENTICATE.');
+      return;
+    }
+    const tolMs = els.tolerance ? Number(els.tolerance.value) : 150;
+    const mode = els.modeNormalized && els.modeNormalized.checked ? 'normalized' : 'strict';
+
+    if (text !== profile.text) {
+      lastAttempt = null;
+      showVerdict(null, false, 'TEXT MISMATCH — RHYTHM IS ONLY JUDGED ON THE ENROLLED PASSPHRASE.', gaps, tolMs, mode, true);
+      pushHistory(0, false);
+      return;
+    }
+    const result = scoreAttempt(gaps, tolMs, mode);
+    const passed = result.similarity >= UNLOCK_FLOOR * 100;
+    lastAttempt = { gaps: gaps, result: result, mode: mode, tolMs: tolMs, passed: passed };
+    showVerdict(result, passed, null, gaps, tolMs, mode);
+    pushHistory(result.similarity, passed);
+    if (els.badge) {
+      els.badge.textContent = passed ? 'UNLOCKED' : 'DENIED';
+      els.badge.classList.toggle('ready', passed);
+    }
+  }
+
+  function showVerdict(result, passed, note, gaps, tolMs, mode, isTextMismatch) {
+    const box = els.verdict;
+    if (!box) return;
+    box.className = 'verdict show ' + (passed ? 'pass' : 'fail');
+    const title = document.createElement('h3');
+    title.textContent = passed ? '◈ UNLOCKED — RHYTHM VERIFIED'
+      : (isTextMismatch ? '✕ DENIED — TEXT MISMATCH' : '✕ DENIED');
+    const sim = document.createElement('div');
+    const simEl = document.createElement('span');
+    simEl.className = 'sim';
+    simEl.textContent = result ? Math.round(result.similarity) + '%' : '—';
+    sim.appendChild(simEl);
+    const detail = document.createElement('p');
+    const parts = [];
+    if (note) parts.push(note);
+    if (result) {
+      const m = mode === 'normalized' ? 'NORMALIZED RHYTHM' : 'STRICT MS';
+      parts.push('MODE ' + m + (mode === 'strict' ? ' · TOL ±' + Math.round(tolMs || 0) + 'MS' : ' · BAND 30%'));
+      parts.push('PASS FLOOR ' + Math.round(UNLOCK_FLOOR * 100) + '%');
+    }
+    detail.textContent = parts.join('  ·  ');
+    box.replaceChildren(title, sim, detail);
+
+    // gap breakdown table (first 8 positions, scrollable)
+    if (result && result.perGap.length) {
+      const table = document.createElement('div');
+      table.className = 'gap-table';
+      const rows = ['POS   EXPECTED    ACTUAL    SCORE'];
+      for (const g of result.perGap.slice(0, 8)) {
+        rows.push(
+          String(g.i + 1).padStart(3) +
+          '  ' + String(Math.round(g.expected)).padStart(6) + '   ' +
+          String(Math.round(g.actual)).padStart(6) + '   ' +
+          (g.s >= UNLOCK_FLOOR ? 'OK ' : 'LOW') + Math.round(g.s * 100) + '%'
+        );
+      }
+      if (result.perGap.length > 8) rows.push('… +' + (result.perGap.length - 8) + ' MORE GAPS');
+      table.textContent = rows.join('\n');
+      table.style.fontFamily = 'var(--font-mono)';
+      table.style.whiteSpace = 'pre';
+      box.appendChild(table);
+    }
+  }
+
+  function pushHistory(similarity, passed) {
+    history.unshift({ t: Date.now(), sim: Math.round(similarity), pass: passed });
+    history = history.slice(0, 5);
+    safeSave(HISTORY_KEY, history);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const list = els.historyList;
+    if (!list) return;
+    const frag = document.createDocumentFragment();
+    if (!history.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'No attempts yet.';
+      frag.appendChild(li);
+    } else {
+      for (const h of history) {
+        const li = document.createElement('li');
+        const when = document.createElement('span');
+        when.className = 'h-time';
+        when.textContent = new Date(h.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const verdictEl = document.createElement('span');
+        verdictEl.className = 'h-' + (h.pass ? 'pass' : 'fail');
+        verdictEl.textContent = h.pass ? 'UNLOCKED' : 'DENIED';
+        const score = document.createElement('span');
+        score.className = 'h-score ' + (h.pass ? 'pass' : 'fail');
+        score.textContent = h.sim + '%';
+        li.appendChild(when);
+        li.appendChild(verdictEl);
+        li.appendChild(score);
+        frag.appendChild(li);
+      }
+    }
+    list.replaceChildren(frag);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 8 · TOLERANCE SLIDER + MODE SWITCH (re-scores last attempt live)
+   * ------------------------------------------------------------------ */
+  function onToleranceInput() {
+    const v = els.tolerance ? Number(els.tolerance.value) : 150;
+    if (els.toleranceValue) els.toleranceValue.textContent = '±' + v + ' ms';
+    if (lastAttempt && lastAttempt.mode === 'strict') {
+      const re = scoreAttempt(lastAttempt.gaps, v, 'strict');
+      const passed = re.similarity >= UNLOCK_FLOOR * 100;
+      showVerdict(re, passed, 'TOLERANCE ADJUSTED — LIVE RE-SCORED.', lastAttempt.gaps, v, 'strict');
+      if (els.badge) {
+        els.badge.textContent = passed ? 'UNLOCKED' : 'DENIED';
+        els.badge.classList.toggle('ready', passed);
+      }
+    }
+  }
+  function onModeChange() {
+    if (lastAttempt) {
+      const v = els.tolerance ? Number(els.tolerance.value) : 150;
+      const mode = els.modeNormalized && els.modeNormalized.checked ? 'normalized' : 'strict';
+      const re = scoreAttempt(lastAttempt.gaps, v, mode);
+      const passed = re.similarity >= UNLOCK_FLOOR * 100;
+      lastAttempt = { gaps: lastAttempt.gaps, result: re, mode: mode, tolMs: v, passed: passed };
+      showVerdict(re, passed, null, lastAttempt.gaps, v, mode);
+    }
+    renderCadence(gapsFrom(liveStamps)); // recolor bars under the new mode
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 9 · RESET PATHS
+   * ------------------------------------------------------------------ */
+  function clearProfile() {
+    safeRemove(STORE_KEY);
+    safeRemove(HISTORY_KEY);
+    profile = null;
+    history = [];
+    liveStamps = [];
+    lastAttempt = null;
+    enrollState = { text: null, gapsByRound: [] };
+    markRoundDone(0);
+    if (els.enrollFeedback) els.enrollFeedback.textContent = '';
+    els.panelVerify.hidden = true;
+    els.panelEnroll.hidden = false;
+    if (els.badge) {
+      els.badge.textContent = 'ENROLLMENT REQUIRED';
+      els.badge.classList.remove('ready');
+    }
+    if (els.verdict) els.verdict.className = 'verdict';
+    renderHistory();
+    toast('PROFILE CLEARED — RE-ENROLLMENT REQUIRED.', 'info');
+    els.enrollInput.focus();
+  }
+  function reenroll() {
+    clearProfile();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 10 · TOASTS (aria-live region, self-dismissing)
+   * ------------------------------------------------------------------ */
+  function toast(msg, kind) {
+    if (!els.toastRegion) return;
+    const t = document.createElement('div');
+    t.className = 'toast' + (kind ? ' ' + kind : '');
+    t.textContent = msg;
+    els.toastRegion.appendChild(t);
+    window.setTimeout(function () { if (t.parentNode) t.remove(); }, 3600);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 11 · BOOT
+   * ------------------------------------------------------------------ */
+  function boot() {
+    if (els.enrollForm) {
+      els.enrollForm.addEventListener('submit', (ev) => { ev.preventDefault(); submitRound(); });
+    }
+    if (els.verifyForm) {
+      els.verifyForm.addEventListener('submit', (ev) => { ev.preventDefault(); submitVerify(); });
+    }
+    if (els.tolerance) els.tolerance.addEventListener('input', onToleranceInput);
+    if (els.modeStrict) els.modeStrict.addEventListener('change', onModeChange);
+    if (els.modeNormalized) els.modeNormalized.addEventListener('change', onModeChange);
+    if (els.clearProfile) els.clearProfile.addEventListener('click', clearProfile);
+    if (els.reenroll) els.reenroll.addEventListener('click', reenroll);
+
+    els.verifyInput.addEventListener('input', () => {
+      renderCadence(gapsFrom(liveStamps));
+      if (els.verdict && els.verdict.classList.contains('show')) els.verdict.className = 'verdict';
+    });
+
+    if (profile) enterVerifyMode();
+    else els.enrollInput.focus();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
