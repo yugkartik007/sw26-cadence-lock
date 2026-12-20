@@ -225,17 +225,18 @@
     const count = Math.min(actualGaps.length, expected.length);
     const actualMed = medianOf(actualGaps) || 1;
     const expMed = medianOf(expected.map((e) => e.mean)) || 1;
-    const relBand = Math.max(0.35, tolMs / 200);
+    const speedRatio = actualMed / expMed; // >1 means typing slower than profile, <1 means faster
     for (let i = 0; i < count; i++) {
       const exp = expected[i].mean;
+      const strictScore = Math.max(0, 1 - Math.abs(actualGaps[i] - exp) / Math.max(tolMs, 1));
       let s;
       if (mode === 'normalized') {
-        // shape comparison using median so one pause doesn't skew the whole attempt
-        const ra = actualGaps[i] / actualMed;
-        const re = exp / expMed;
-        s = Math.max(0, 1 - Math.abs(ra - re) / (Math.max(re, 0.5) * relBand));
+        // Scale attempt tempo to match profile tempo, and never score harsher than Strict ms
+        const scaledActual = actualGaps[i] / (speedRatio || 1);
+        const normScore = Math.max(0, 1 - Math.abs(scaledActual - exp) / Math.max(tolMs, exp * 0.45, 1));
+        s = Math.max(strictScore, normScore);
       } else {
-        s = Math.max(0, 1 - Math.abs(actualGaps[i] - exp) / Math.max(tolMs, 1));
+        s = strictScore;
       }
       perGap.push({ i: i, expected: exp, actual: actualGaps[i], s: s });
     }
