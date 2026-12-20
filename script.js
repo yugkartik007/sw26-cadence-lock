@@ -366,42 +366,60 @@
     const box = els.verdict;
     if (!box) return;
     box.className = 'verdict show ' + (passed ? 'pass' : 'fail');
+
+    const head = document.createElement('div');
+    head.className = 'verdict-head';
     const title = document.createElement('h3');
     title.textContent = passed ? 'Unlocked — Rhythm Verified'
       : (isTextMismatch ? 'Denied — Text Mismatch' : 'Denied');
-    const sim = document.createElement('div');
     const simEl = document.createElement('span');
     simEl.className = 'sim';
     simEl.textContent = result ? Math.round(result.similarity) + '%' : '—';
-    sim.appendChild(simEl);
+    head.append(title, simEl);
+
     const detail = document.createElement('p');
     const parts = [];
     if (note) parts.push(note);
     if (result) {
-      const m = mode === 'normalized' ? 'NORMALIZED RHYTHM' : 'STRICT MS';
-      parts.push('MODE ' + m + (mode === 'strict' ? ' · TOL ±' + Math.round(tolMs || 0) + 'MS' : ' · BAND 30%'));
-      parts.push('PASS FLOOR ' + Math.round(UNLOCK_FLOOR * 100) + '%');
+      parts.push(mode === 'normalized' ? 'Normalized' : 'Strict ms');
+      if (mode === 'strict') parts.push('Tolerance ±' + Math.round(tolMs || 0) + ' ms');
+      parts.push('Pass floor ' + Math.round(UNLOCK_FLOOR * 100) + '%');
     }
-    detail.textContent = parts.join('  ·  ');
-    box.replaceChildren(title, sim, detail);
+    detail.textContent = parts.join(' · ');
+    box.replaceChildren(head, detail);
 
-    // gap breakdown table (first 8 positions, scrollable)
     if (result && result.perGap.length) {
       const table = document.createElement('div');
-      table.className = 'gap-table';
-      const rows = ['POS   EXPECTED    ACTUAL    SCORE'];
+      table.className = 'gap-grid';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'gap-row gap-hdr';
+      ['#', 'Expected', 'Actual', 'Match'].forEach((lbl) => {
+        const s = document.createElement('span');
+        s.textContent = lbl;
+        hdr.appendChild(s);
+      });
+      table.appendChild(hdr);
+
       for (const g of result.perGap.slice(0, 8)) {
-        rows.push(
-          String(g.i + 1).padStart(3) +
-          '  ' + String(Math.round(g.expected)).padStart(6) + '   ' +
-          String(Math.round(g.actual)).padStart(6) + '   ' +
-          (g.s >= UNLOCK_FLOOR ? 'OK ' : 'LOW') + Math.round(g.s * 100) + '%'
-        );
+        const row = document.createElement('div');
+        row.className = 'gap-row';
+        const c1 = document.createElement('span'); c1.textContent = String(g.i + 1);
+        const c2 = document.createElement('span'); c2.textContent = Math.round(g.expected) + ' ms';
+        const c3 = document.createElement('span'); c3.textContent = Math.round(g.actual) + ' ms';
+        const c4 = document.createElement('span');
+        const ok = g.s >= UNLOCK_FLOOR;
+        c4.className = 'gap-pill ' + (ok ? 'ok' : 'low');
+        c4.textContent = (ok ? 'OK ' : 'Low ') + Math.round(g.s * 100) + '%';
+        row.append(c1, c2, c3, c4);
+        table.appendChild(row);
       }
-      if (result.perGap.length > 8) rows.push('… +' + (result.perGap.length - 8) + ' MORE GAPS');
-      table.textContent = rows.join('\n');
-      table.style.fontFamily = 'var(--font-mono)';
-      table.style.whiteSpace = 'pre';
+      if (result.perGap.length > 8) {
+        const more = document.createElement('div');
+        more.className = 'gap-more';
+        more.textContent = '+' + (result.perGap.length - 8) + ' more intervals';
+        table.appendChild(more);
+      }
       box.appendChild(table);
     }
   }
