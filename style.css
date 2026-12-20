@@ -12,7 +12,8 @@
   --specular: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(23, 100, 95, 0.08);
   --shadow: 0 20px 50px rgba(20, 34, 32, 0.1), 0 4px 12px rgba(20, 34, 32, 0.05);
   --radius: 22px;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
 }
 
@@ -62,7 +63,8 @@ body {
   box-shadow: 0 4px 12px rgba(23, 100, 95, 0.25);
 }
 .brand-text strong {
-  font-size: clamp(17px, 2.3vw, 20px); font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 2.5vw, 24px); font-weight: 700;
   letter-spacing: -0.02em; display: block; color: var(--ink);
 }
 .brand-text strong .hl { color: var(--accent); }
@@ -109,8 +111,10 @@ section {
 @media (max-width: 900px) { .cockpit-grid { grid-template-columns: 1fr; } }
 
 h1 {
-  font-size: clamp(24px, 3.6vw, 32px); font-weight: 700;
-  letter-spacing: -0.03em; margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 4vw, 38px); font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em; margin: 0 0 12px;
 }
 .lede { margin: 0 0 22px; color: var(--muted); max-width: 58ch; font-size: 14.5px; }
 .lede strong { color: var(--ink); }
@@ -196,7 +200,7 @@ h1 {
   box-shadow: var(--specular); padding: 11px 14px;
 }
 .stat small { display: block; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .06em; color: var(--muted); }
-.stat strong { font-family: var(--font-mono); font-size: 16px; color: var(--accent-2); }
+.stat strong { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 16px; color: var(--accent-2); }
 
 .tuner {
   display: grid; grid-template-columns: 1fr auto; gap: 18px;
