@@ -515,29 +515,50 @@
   function clearProfile() {
     safeRemove(STORE_KEY);
     safeRemove(HISTORY_KEY);
+    safeRemove(SECRET_KEY);
     profile = null;
     history = [];
     liveStamps = [];
     lastAttempt = null;
-    if (els.verifyInput) els.verifyInput.value = '';
-    if (els.enrollInput) els.enrollInput.value = '';
     enrollState = { text: null, gapsByRound: [] };
     markRoundDone(0);
     if (els.enrollFeedback) els.enrollFeedback.textContent = '';
+    if (els.verifyInput) els.verifyInput.value = '';
+    if (els.enrollInput) els.enrollInput.value = '';
+    if (els.secretText) els.secretText.value = '';
     els.panelVerify.hidden = true;
     els.panelEnroll.hidden = false;
     if (els.badge) {
-      els.badge.textContent = 'ENROLLMENT REQUIRED';
+      els.badge.textContent = 'Enrollment Required';
       els.badge.classList.remove('ready');
     }
     if (els.verdict) els.verdict.className = 'verdict';
     syncSecretVault(false);
     renderHistory();
-    toast('PROFILE CLEARED — RE-ENROLLMENT REQUIRED.', 'info');
+    toast('Profile, history, and vault note cleared.', 'info');
     els.enrollInput.focus();
   }
   function reenroll() {
-    clearProfile();
+    // Re-enroll keeps Attempt History and Vault Note, just records 3 fresh rounds
+    safeRemove(STORE_KEY);
+    profile = null;
+    liveStamps = [];
+    lastAttempt = null;
+    enrollState = { text: null, gapsByRound: [] };
+    markRoundDone(0);
+    if (els.enrollFeedback) els.enrollFeedback.textContent = 'Record 3 new rounds (history & vault note preserved).';
+    if (els.verifyInput) els.verifyInput.value = '';
+    if (els.enrollInput) els.enrollInput.value = '';
+    els.panelVerify.hidden = true;
+    els.panelEnroll.hidden = false;
+    if (els.badge) {
+      els.badge.textContent = 'Re-enrolling';
+      els.badge.classList.remove('ready');
+    }
+    if (els.verdict) els.verdict.className = 'verdict';
+    syncSecretVault(false);
+    toast('Re-enrolling — history and vault note kept.', 'info');
+    els.enrollInput.focus();
   }
 
   // 10 · TOASTS (aria-live region, self-dismissing)
