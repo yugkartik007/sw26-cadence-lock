@@ -1,17 +1,17 @@
 /* CadenceLock — Apple Liquid Glass · Warm Ivory / Deep Teal / Coral */
 :root {
-  --bg: #F3EEE8;
+  --bg: #EDE6DD;
   --ink: #142220;
-  --paper: rgba(255, 253, 250, 0.72);
-  --surface: rgba(255, 255, 255, 0.56);
+  --paper: rgba(255, 253, 250, 0.52);
+  --surface: rgba(255, 255, 255, 0.42);
   --accent: #FF6845;
   --accent-2: #17645F;
   --accent-3: #17645F;
-  --muted: #5C6B68;
-  --border: 1px solid rgba(23, 100, 95, 0.14);
-  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --shadow: 0 16px 40px rgba(20, 34, 32, 0.07), 0 1px 3px rgba(20, 34, 32, 0.05);
-  --radius: 18px;
+  --muted: #4D5E5B;
+  --border: 1px solid rgba(255, 255, 255, 0.72);
+  --specular: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(23, 100, 95, 0.08);
+  --shadow: 0 20px 50px rgba(20, 34, 32, 0.1), 0 4px 12px rgba(20, 34, 32, 0.05);
+  --radius: 22px;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
 }
@@ -27,10 +27,12 @@ body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   background:
-    radial-gradient(circle at 12% 8%, rgba(23, 100, 95, 0.11) 0, transparent 42%),
-    radial-gradient(circle at 88% 82%, rgba(255, 104, 69, 0.12) 0, transparent 44%),
-    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.55) 0, transparent 60%),
+    radial-gradient(circle at 12% 14%, rgba(23, 100, 95, 0.28) 0, transparent 36%),
+    radial-gradient(circle at 86% 18%, rgba(255, 104, 69, 0.24) 0, transparent 34%),
+    radial-gradient(circle at 74% 84%, rgba(23, 100, 95, 0.20) 0, transparent 40%),
+    radial-gradient(circle at 22% 82%, rgba(255, 104, 69, 0.18) 0, transparent 38%),
     var(--bg);
+  background-attachment: fixed;
 }
 
 ::selection { background: rgba(23, 100, 95, 0.18); color: var(--ink); }
