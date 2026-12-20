@@ -4,7 +4,8 @@ A small keystroke rhythm authenticator built with vanilla HTML, CSS, and JS. Ins
 
 Live demo: https://yugkartik007.github.io/sw26-cadence-lock/
 
-![CadenceLock verification screen](assets/verify-state.png)
+![Enrollment screen](screenshots/01-enroll.png)
+![Verification screen with cadence bars](screenshots/02-verify.png)
 
 ## What it does
 
