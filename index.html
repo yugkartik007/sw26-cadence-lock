@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>CadenceLock — Keystroke Rhythm Authenticator</title>
-  <meta name="description" content="Biometric-style keystroke dynamics authenticator. Enroll your typing rhythm, verify by cadence. Script Wars 2026 — Task 01.">
+  <meta name="description" content="Biometric keystroke dynamics authenticator. Enroll your typing rhythm and verify by cadence.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
       <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
       <div class="brand-text">
         <strong>CADENC<span class="hl">E</span>LOCK</strong>
-        <small>SCRIPT WARS 2026 · TASK_01</small>
+        <small>KEYSTROKE RHYTHM AUTHENTICATOR</small>
       </div>
     </div>
     <output id="status-badge" aria-live="polite" class="badge">ENROLLMENT REQUIRED</output>
@@ -41,7 +41,7 @@
       <form id="enroll-form" novalidate>
         <label class="field-label" for="enroll-input">PASSPHRASE (type it — pasting is blocked)</label>
         <input id="enroll-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
-               spellcheck="false" placeholder="script wars 2026 · min 4 chars · then press Enter">
+               spellcheck="false" placeholder="enter a passphrase · min 4 chars · press Enter">
         <div class="field-row">
           <button id="enroll-next" class="btn" type="submit">SUBMIT ROUND <kbd>↵</kbd></button>
           <output id="enroll-feedback" aria-live="polite"></output>
@@ -115,7 +115,7 @@
   </main>
 
   <footer class="colophon">
-    <p>Vanilla HTML · CSS · JS — no frameworks, no libraries, no network. <a href="#panel-verify">Back to top</a></p>
+    <p>Local browser keystroke profile · Zero network requests · <a href="#panel-verify">Back to top</a></p>
   </footer>
 
   <div id="toast-region" class="toasts" role="status" aria-live="polite"></div>
