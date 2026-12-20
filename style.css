@@ -40,7 +40,6 @@
 :root[data-theme="dark"] .masthead { background: rgba(18, 20, 28, 0.72); }
 :root[data-theme="dark"] .keyline,
 :root[data-theme="dark"] .cadence-track,
-:root[data-theme="dark"] .mode-switch,
 :root[data-theme="dark"] .secret-text { background: rgba(16, 18, 25, 0.72); border-color: rgba(255,255,255,0.14); }
 :root[data-theme="dark"] .btn { background: rgba(44, 48, 62, 0.75); color: var(--ink); }
 :root[data-theme="dark"] .btn.accent { background: var(--accent-2); color: #FFF; }
