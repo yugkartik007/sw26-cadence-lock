@@ -314,6 +314,33 @@ input[type="range"]::-moz-range-thumb {
 .history-list .h-score.fail { color: var(--accent); font-weight: 700; }
 .history-list .h-time { color: var(--muted); }
 
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-wrap .keyline { padding-right: 76px; }
+.vis-btn {
+  position: absolute;
+  right: 10px;
+  font-family: var(--font-body); font-size: 12px; font-weight: 600;
+  background: rgba(0, 0, 0, 0.05); color: var(--muted);
+  border: none; border-radius: 999px; padding: 5px 12px; cursor: pointer;
+}
+.vis-btn:hover { background: rgba(0, 0, 0, 0.1); color: var(--ink); }
+.cadence-avg { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+.vault-secret { margin: 0; padding: 16px 18px; background: rgba(52, 199, 89, 0.08); border-color: rgba(52, 199, 89, 0.35); box-shadow: var(--specular); }
+.vault-secret[hidden] { display: none; }
+.vault-secret-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.vault-secret-head .section-label { margin: 0; }
+.secret-text {
+  width: 100%; font-family: var(--font-body); font-size: 13.5px;
+  border: 1px solid rgba(0,0,0,0.1); border-radius: 10px;
+  background: rgba(255,255,255,0.75); color: var(--ink);
+  padding: 10px 12px; resize: vertical;
+}
+.secret-text:focus { outline: none; border-color: var(--accent-2); }
+
 .toasts {
   position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
   display: flex; flex-direction: column; gap: 8px; z-index: 40; width: min(92vw, 420px);

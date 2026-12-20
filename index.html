@@ -41,8 +41,11 @@
 
       <form id="enroll-form" novalidate>
         <label class="field-label" for="enroll-input">Passphrase (type naturally, paste is disabled)</label>
-        <input id="enroll-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
-               spellcheck="false" placeholder="enter a passphrase · min 4 chars · press Enter">
+        <div class="input-wrap">
+          <input id="enroll-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="enter a passphrase · min 4 chars · press Enter">
+          <button id="toggle-enroll-vis" class="vis-btn" type="button" aria-label="Toggle passphrase visibility">Hide</button>
+        </div>
         <div class="field-row">
           <button id="enroll-next" class="btn" type="submit">Submit Round</button>
           <output id="enroll-feedback" aria-live="polite"></output>
@@ -66,10 +69,14 @@
 
           <form id="verify-form" novalidate>
             <label class="field-label" for="verify-input">Passphrase</label>
-            <input id="verify-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
-                   spellcheck="false" placeholder="awaiting keystrokes…">
+            <div class="input-wrap">
+              <input id="verify-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
+                     spellcheck="false" placeholder="awaiting keystrokes…">
+              <button id="toggle-verify-vis" class="vis-btn" type="button" aria-label="Toggle passphrase visibility">Hide</button>
+            </div>
             <div class="field-row">
               <button id="verify-submit" class="btn accent" type="submit">Verify Rhythm</button>
+              <button id="simulate-impostor" class="btn ghost" type="button">Simulate Impostor</button>
               <button id="reenroll" class="btn ghost" type="button">Re-enroll</button>
               <button id="clear-profile" class="btn ghost danger" type="button">Clear Profile</button>
             </div>
@@ -94,7 +101,10 @@
         <div class="cockpit-right">
           <section class="cadence" aria-label="Cadence comparison — expected vs actual per character">
             <div class="cadence-head">
-              <h2 class="section-label">Keystroke Timing</h2>
+              <div>
+                <h2 class="section-label">Keystroke Timing</h2>
+                <small id="cadence-avg" class="cadence-avg">Expected: — · Actual: —</small>
+              </div>
               <div class="cadence-legend" aria-hidden="true">
                 <span><i class="dot exp"></i> Expected</span>
                 <span><i class="dot ok"></i> Match</span>
@@ -105,6 +115,14 @@
           </section>
 
           <output id="verdict" class="verdict" aria-live="assertive" for="verify-form"></output>
+
+          <section id="vault-secret" class="vault-secret" hidden aria-label="Protected vault note">
+            <div class="vault-secret-head">
+              <h2 class="section-label">Protected Vault Note</h2>
+              <button id="save-secret" class="btn ghost" type="button">Save Note</button>
+            </div>
+            <textarea id="secret-text" class="secret-text" rows="2" placeholder="Store a private note unlocked only by your typing rhythm…"></textarea>
+          </section>
 
           <section class="history" aria-labelledby="history-title">
             <h2 id="history-title" class="section-label">Recent Attempts</h2>

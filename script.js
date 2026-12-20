@@ -4,6 +4,7 @@
   // 0 · CONSTANTS + STORAGE (all guarded — no uncaught paths)
   const STORE_KEY = 'cadence-lock.profile.v1';
   const HISTORY_KEY = 'cadence-lock.history.v1';
+  const SECRET_KEY = 'cadence-lock.secret.v1';
   const UNLOCK_FLOOR = 0.75;            // 75% similarity to unlock
   const MIN_PASS_LEN = 4;
   const ROUNDS_REQUIRED = 3;
@@ -42,7 +43,14 @@
     modeStrict: $('mode-strict'),
     modeNormalized: $('mode-normalized'),
     cadenceTrack: $('cadence-track'),
+    cadenceAvg: $('cadence-avg'),
     verdict: $('verdict'),
+    vaultSecret: $('vault-secret'),
+    secretText: $('secret-text'),
+    saveSecret: $('save-secret'),
+    simulateImpostor: $('simulate-impostor'),
+    toggleEnrollVis: $('toggle-enroll-vis'),
+    toggleVerifyVis: $('toggle-verify-vis'),
     historyList: $('history-list'),
     clearProfile: $('clear-profile'),
     reenroll: $('reenroll'),
@@ -228,11 +236,22 @@
     const track = els.cadenceTrack;
     if (!track) return;
     track.classList.toggle('is-idle', !liveGaps.length);
-    // build from scratch each keystroke — cheap for realistic lengths, zero leak risk
+    if (els.cadenceAvg) {
+      const expAvg = profile && profile.perPos.length
+        ? Math.round(profile.perPos.reduce((a, b) => a + b.mean, 0) / profile.perPos.length) + ' ms'
+        : '—';
+      const actAvg = liveGaps.length
+        ? Math.round(liveGaps.reduce((a, b) => a + b, 0) / liveGaps.length) + ' ms'
+        : '—';
+      els.cadenceAvg.textContent = 'Expected avg: ' + expAvg + ' · Actual avg: ' + actAvg;
+    }
     const frag = document.createDocumentFragment();
     if (liveGaps.length) {
-      const scale = Math.max(400, applyMax(liveGaps), applyMaxExp()) ;
+      // Clamp outlier pauses at 700ms so one slow key doesn't squash normal bars
+      const rawMax = Math.max(applyMax(liveGaps), applyMaxExp());
+      const scale = Math.max(320, Math.min(700, rawMax));
       const width = profile ? profile.perPos.length : liveGaps.length;
+      const chars = (els.verifyInput && els.verifyInput.value) || (profile && profile.text) || '';
       for (let i = 0; i < width; i++) {
         const expMs = profile && profile.perPos[i] ? profile.perPos[i].mean : 0;
         const actMs = liveGaps[i];
@@ -249,7 +268,8 @@
 
         const label = document.createElement('span');
         label.className = 'beat-label';
-        label.textContent = String(i + 1);
+        const ch = chars[i + 1];
+        label.textContent = ch ? (ch === ' ' ? '␣' : ch) : String(i + 1);
 
         const ms = document.createElement('span');
         ms.className = 'beat-ms';
@@ -313,6 +333,33 @@
       els.badge.textContent = passed ? 'UNLOCKED' : 'DENIED';
       els.badge.classList.toggle('ready', passed);
     }
+    syncSecretVault(passed);
+  }
+
+  function syncSecretVault(unlocked) {
+    if (!els.vaultSecret) return;
+    els.vaultSecret.hidden = !unlocked;
+    if (unlocked && els.secretText) {
+      const saved = safeLoad(SECRET_KEY);
+      els.secretText.value = typeof saved === 'string'
+        ? saved
+        : 'Access granted — your private vault note is protected by your typing cadence.';
+    }
+  }
+
+  function simulateImpostor() {
+    if (!profile || !profile.perPos.length) return;
+    els.verifyInput.value = profile.text;
+    let t = performance.now();
+    const stamps = [t];
+    for (let i = 0; i < profile.perPos.length; i++) {
+      const jitter = profile.perPos[i].mean * (1.8 + Math.random() * 1.4) + 60;
+      t += jitter;
+      stamps.push(t);
+    }
+    liveStamps = stamps;
+    renderCadence(gapsFrom(liveStamps));
+    submitVerify();
   }
 
   function showVerdict(result, passed, note, gaps, tolMs, mode, isTextMismatch) {
@@ -408,6 +455,7 @@
         els.badge.textContent = passed ? 'UNLOCKED' : 'DENIED';
         els.badge.classList.toggle('ready', passed);
       }
+      syncSecretVault(passed);
     }
   }
   function onModeChange() {
@@ -418,6 +466,11 @@
       const passed = re.similarity >= UNLOCK_FLOOR * 100;
       lastAttempt = { gaps: lastAttempt.gaps, result: re, mode: mode, tolMs: v, passed: passed };
       showVerdict(re, passed, null, lastAttempt.gaps, v, mode);
+      if (els.badge) {
+        els.badge.textContent = passed ? 'UNLOCKED' : 'DENIED';
+        els.badge.classList.toggle('ready', passed);
+      }
+      syncSecretVault(passed);
     }
     renderCadence(gapsFrom(liveStamps)); // recolor bars under the new mode
   }
@@ -440,6 +493,7 @@
       els.badge.classList.remove('ready');
     }
     if (els.verdict) els.verdict.className = 'verdict';
+    syncSecretVault(false);
     renderHistory();
     toast('PROFILE CLEARED — RE-ENROLLMENT REQUIRED.', 'info');
     els.enrollInput.focus();
@@ -471,6 +525,23 @@
     if (els.modeNormalized) els.modeNormalized.addEventListener('change', onModeChange);
     if (els.clearProfile) els.clearProfile.addEventListener('click', clearProfile);
     if (els.reenroll) els.reenroll.addEventListener('click', reenroll);
+    if (els.simulateImpostor) els.simulateImpostor.addEventListener('click', simulateImpostor);
+    if (els.saveSecret && els.secretText) {
+      els.saveSecret.addEventListener('click', () => {
+        safeSave(SECRET_KEY, els.secretText.value);
+        toast('Vault note saved locally.', 'info');
+      });
+    }
+    function bindVis(btn, input) {
+      if (!btn || !input) return;
+      btn.addEventListener('click', () => {
+        const masked = input.type === 'text';
+        input.type = masked ? 'password' : 'text';
+        btn.textContent = masked ? 'Show' : 'Hide';
+      });
+    }
+    bindVis(els.toggleEnrollVis, els.enrollInput);
+    bindVis(els.toggleVerifyVis, els.verifyInput);
 
     els.verifyInput.addEventListener('input', () => {
       renderCadence(gapsFrom(liveStamps));
