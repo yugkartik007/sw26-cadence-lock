@@ -50,54 +50,67 @@
     </section>
 
         <section id="panel-verify" hidden aria-labelledby="verify-title">
-      <h1 id="verify-title">UNLOCK BY RHYTHM</h1>
-      <p class="lede">Type your enrolled passphrase. The authenticator compares the
-        <strong>inter-key rhythm</strong> of this attempt against your stored profile.</p>
+      <div class="cockpit-grid">
+        <div class="cockpit-left">
+          <h1 id="verify-title">UNLOCK BY RHYTHM</h1>
+          <p class="lede">Type your enrolled passphrase. The authenticator compares the
+            <strong>inter-key rhythm</strong> of this attempt against your stored profile.</p>
 
-      <div class="stats" aria-label="Profile statistics">
-        <div class="stat"><small>PROFILE MEAN GAP</small><strong id="stat-mean">—</strong></div>
-        <div class="stat"><small>ROUNDS CAPTURED</small><strong id="stat-rounds">3</strong></div>
-        <div class="stat"><small>ENROLLED</small><strong id="stat-date">—</strong></div>
-        <div class="stat"><small>UNLOCK FLOOR</small><strong>75&nbsp;%</strong></div>
+          <div class="stats" aria-label="Profile statistics">
+            <div class="stat"><small>PROFILE MEAN GAP</small><strong id="stat-mean">—</strong></div>
+            <div class="stat"><small>ROUNDS CAPTURED</small><strong id="stat-rounds">3</strong></div>
+            <div class="stat"><small>ENROLLED</small><strong id="stat-date">—</strong></div>
+            <div class="stat"><small>UNLOCK FLOOR</small><strong>75&nbsp;%</strong></div>
+          </div>
+
+          <form id="verify-form" novalidate>
+            <label class="field-label" for="verify-input">PASSPHRASE — type it, don't paste it</label>
+            <input id="verify-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
+                   spellcheck="false" placeholder="awaiting keystrokes…">
+            <div class="field-row">
+              <button id="verify-submit" class="btn accent" type="submit">VERIFY RHYTHM <kbd>↵</kbd></button>
+              <button id="reenroll" class="btn ghost" type="button">RE-ENROLL</button>
+              <button id="clear-profile" class="btn ghost danger" type="button">CLEAR PROFILE</button>
+            </div>
+          </form>
+
+          <section class="tuner" aria-label="Verification tuning">
+            <div class="tuner-block">
+              <label class="field-label" for="tolerance">TOLERANCE <output id="tolerance-value" class="tol-value">±150 ms</output></label>
+              <input id="tolerance" type="range" min="50" max="500" step="10" value="150">
+              <p class="hint">Looser tolerance forgives bigger per-gap timing deviations.</p>
+            </div>
+            <fieldset class="tuner-block mode-switch">
+              <legend class="field-label">SCORING MODE</legend>
+              <label><input id="mode-strict" type="radio" name="rhythm-mode" value="strict" checked>
+                <strong>STRICT MS</strong><small>raw milliseconds</small></label>
+              <label><input id="mode-normalized" type="radio" name="rhythm-mode" value="normalized">
+                <strong>NORMALIZED</strong><small>speed-invariant</small></label>
+            </fieldset>
+          </section>
+        </div>
+
+        <div class="cockpit-right">
+          <section class="cadence" aria-label="Cadence comparison — expected vs actual per character">
+            <div class="cadence-head">
+              <h2 class="section-label">LIVE CADENCE TELEMETRY</h2>
+              <div class="cadence-legend" aria-hidden="true">
+                <span><i class="dot exp"></i> Expected</span>
+                <span><i class="dot ok"></i> Match</span>
+                <span><i class="dot bad"></i> Drift</span>
+              </div>
+            </div>
+            <div id="cadence-track" class="cadence-track" role="img" aria-label="Empty — start typing to see beat bars"></div>
+          </section>
+
+          <output id="verdict" class="verdict" aria-live="assertive" for="verify-form"></output>
+
+          <section class="history" aria-labelledby="history-title">
+            <h2 id="history-title" class="section-label">ATTEMPT HISTORY <small>(last 5)</small></h2>
+            <ol id="history-list" class="history-list"><li class="empty">No attempts yet.</li></ol>
+          </section>
+        </div>
       </div>
-
-      <form id="verify-form" novalidate>
-        <label class="field-label" for="verify-input">PASSPHRASE — type it, don't paste it</label>
-        <input id="verify-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
-               spellcheck="false" placeholder="awaiting keystrokes…">
-        <div class="field-row">
-          <button id="verify-submit" class="btn accent" type="submit">VERIFY RHYTHM <kbd>↵</kbd></button>
-          <button id="reenroll" class="btn ghost" type="button">RE-ENROLL</button>
-          <button id="clear-profile" class="btn ghost danger" type="button">CLEAR PROFILE</button>
-        </div>
-      </form>
-
-      <section class="tuner" aria-label="Verification tuning">
-        <div class="tuner-block">
-          <label class="field-label" for="tolerance">TOLERANCE <output id="tolerance-value" class="tol-value">±150 ms</output></label>
-          <input id="tolerance" type="range" min="50" max="500" step="10" value="150">
-          <p class="hint">Looser tolerance forgives bigger per-gap timing deviations — and makes denial easier to game.</p>
-        </div>
-        <fieldset class="tuner-block mode-switch">
-          <legend class="field-label">SCORING MODE</legend>
-          <label><input id="mode-strict" type="radio" name="rhythm-mode" value="strict" checked>
-            <strong>STRICT MS</strong><small>raw milliseconds</small></label>
-          <label><input id="mode-normalized" type="radio" name="rhythm-mode" value="normalized">
-            <strong>NORMALIZED</strong><small>speed-invariant rhythm shape</small></label>
-        </fieldset>
-      </section>
-
-      <section class="cadence" aria-label="Cadence comparison — expected vs actual per character">
-        <h2 class="section-label">LIVE CADENCE — EXPECTED ▮ vs ACTUAL ▮ (per character)</h2>
-        <div id="cadence-track" class="cadence-track" role="img" aria-label="Empty — start typing to see beat bars"></div>
-      </section>
-
-      <output id="verdict" class="verdict" aria-live="assertive" for="verify-form"></output>
-
-      <section class="history" aria-labelledby="history-title">
-        <h2 id="history-title" class="section-label">ATTEMPT HISTORY <small>(last 5)</small></h2>
-        <ol id="history-list" class="history-list"><li class="empty">No attempts yet.</li></ol>
-      </section>
     </section>
   </main>
 
