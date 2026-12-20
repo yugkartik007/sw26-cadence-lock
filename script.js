@@ -543,6 +543,25 @@
     bindVis(els.toggleEnrollVis, els.enrollInput);
     bindVis(els.toggleVerifyVis, els.verifyInput);
 
+    const morphEl = $('brand-morph');
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (morphEl && !reduced) {
+      const phrases = [
+        'Keystroke rhythm authenticator',
+        'Biometric timing verification',
+        'Local browser cadence vault'
+      ];
+      let pi = 0;
+      window.setInterval(() => {
+        morphEl.classList.add('is-morphing');
+        window.setTimeout(() => {
+          pi = (pi + 1) % phrases.length;
+          morphEl.textContent = phrases[pi];
+          morphEl.classList.remove('is-morphing');
+        }, 350);
+      }, 3600);
+    }
+
     const themeBtn = $('theme-toggle');
     const savedTheme = safeLoad('cadence-lock.theme.v1');
     if (savedTheme === 'dark') {

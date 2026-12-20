@@ -120,6 +120,12 @@ body {
 .brand-text small {
   font-family: var(--font-body); font-size: 11px; font-weight: 500;
   color: var(--muted); display: block; margin-top: 1px;
+  transition: opacity .35s ease, filter .35s ease, transform .35s ease;
+}
+.brand-text small.is-morphing {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(2px);
 }
 .badge {
   font-family: var(--font-mono); font-size: 11px; font-weight: 600;
