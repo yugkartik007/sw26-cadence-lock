@@ -204,22 +204,30 @@
     els.verifyInput.focus();
   }
 
+  function medianOf(nums) {
+    if (!nums.length) return 1;
+    const sorted = nums.slice().sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
   // 5 · SCORING — strict-ms & normalized modes
   function scoreAttempt(actualGaps, tolMs, mode) {
     if (!profile || !actualGaps.length) return { similarity: 0, perGap: [] };
     const perGap = [];
     const expected = profile.perPos;
     const count = Math.min(actualGaps.length, expected.length);
+    const actualMed = medianOf(actualGaps) || 1;
+    const expMed = medianOf(expected.map((e) => e.mean)) || 1;
+    const relBand = Math.max(0.35, tolMs / 200);
     for (let i = 0; i < count; i++) {
       const exp = expected[i].mean;
       let s;
       if (mode === 'normalized') {
-        // shape comparison: gap as a fraction of the attempt's mean gap
-        const actualMean = actualGaps.reduce((a, b) => a + b, 0) / actualGaps.length;
-        const expMean = expected.map((e) => e.mean).reduce((a, b) => a + b, 0) / expected.length;
-        const ra = actualGaps[i] / (actualMean || 1);
-        const re = exp / (expMean || 1);
-        s = Math.max(0, 1 - Math.abs(ra - re) / 0.3); // speed-invariant band
+        // shape comparison using median so one pause doesn't skew the whole attempt
+        const ra = actualGaps[i] / actualMed;
+        const re = exp / expMed;
+        s = Math.max(0, 1 - Math.abs(ra - re) / (Math.max(re, 0.5) * relBand));
       } else {
         s = Math.max(0, 1 - Math.abs(actualGaps[i] - exp) / Math.max(tolMs, 1));
       }
@@ -465,10 +473,10 @@
   function onToleranceInput() {
     const v = els.tolerance ? Number(els.tolerance.value) : 150;
     if (els.toleranceValue) els.toleranceValue.textContent = '±' + v + ' ms';
-    if (lastAttempt && lastAttempt.mode === 'strict') {
-      const re = scoreAttempt(lastAttempt.gaps, v, 'strict');
+    if (lastAttempt) {
+      const re = scoreAttempt(lastAttempt.gaps, v, lastAttempt.mode);
       const passed = re.similarity >= UNLOCK_FLOOR * 100;
-      showVerdict(re, passed, 'TOLERANCE ADJUSTED — LIVE RE-SCORED.', lastAttempt.gaps, v, 'strict');
+      showVerdict(re, passed, 'Tolerance adjusted — live re-scored.', lastAttempt.gaps, v, lastAttempt.mode);
       if (els.badge) {
         els.badge.textContent = passed ? 'UNLOCKED' : 'DENIED';
         els.badge.classList.toggle('ready', passed);
