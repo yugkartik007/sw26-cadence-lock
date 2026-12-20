@@ -140,22 +140,22 @@ body {
 }
 .brand-svg { display: block; overflow: visible; }
 .stroke-fill-text {
-  font-family: var(--font-serif);
-  font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+  font-family: var(--font-body);
+  font-size: 32px; font-weight: 800; letter-spacing: 0.02em;
   fill: var(--ink);
   fill-opacity: 0;
   stroke: var(--ink);
-  stroke-width: 1;
-  stroke-dasharray: 360;
-  stroke-dashoffset: 360;
+  stroke-width: 1.5;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
   animation: stroke-to-fill 4.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 @keyframes stroke-to-fill {
-  0%   { stroke-dashoffset: 360; fill-opacity: 0; stroke-opacity: 0.9; }
+  0%   { stroke-dashoffset: 420; fill-opacity: 0; stroke-opacity: 0.9; }
   38%  { stroke-dashoffset: 0;   fill-opacity: 0; stroke-opacity: 1; }
   55%  { stroke-dashoffset: 0;   fill-opacity: 1; stroke-opacity: 0; }
   82%  { stroke-dashoffset: 0;   fill-opacity: 1; stroke-opacity: 0; }
-  100% { stroke-dashoffset: 360; fill-opacity: 0; stroke-opacity: 0.85; }
+  100% { stroke-dashoffset: 420; fill-opacity: 0; stroke-opacity: 0.85; }
 }
 .brand-text small {
   font-family: var(--font-body); font-size: 11px; font-weight: 500;
