@@ -6,29 +6,31 @@
   <meta name="color-scheme" content="light">
   <title>CadenceLock — Keystroke Rhythm Authenticator</title>
   <meta name="description" content="Biometric keystroke dynamics authenticator. Enroll your typing rhythm and verify by cadence.">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <a class="skip-link" href="#panel-verify">Skip to authentication</a>
 
   <header class="masthead">
-    <div class="brand">
-      <div class="brand-text">
-        <strong class="brand-shimmer">CadenceLock</strong>
-        <small id="brand-morph" class="morph-sub">Keystroke rhythm authenticator</small>
+    <div class="masthead-inner">
+      <div class="brand">
+        <div class="brand-text">
+          <strong class="brand-shimmer">CadenceLock</strong>
+          <small id="brand-morph" class="morph-sub">Keystroke rhythm authenticator</small>
+        </div>
       </div>
-    </div>
-    <div class="header-actions">
-      <button id="theme-toggle" class="glass-switch" type="button" role="switch" aria-checked="false" aria-label="Toggle dark mode">
-        <span class="gs-thumb" aria-hidden="true"></span>
-        <span class="gs-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </span>
-        <span class="gs-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </span>
-      </button>
-      <output id="status-badge" aria-live="polite" class="badge">Enrollment Required</output>
+      <div class="header-actions">
+        <button id="theme-toggle" class="glass-switch" type="button" role="switch" aria-checked="false" aria-label="Toggle dark mode">
+          <span class="gs-thumb" aria-hidden="true"></span>
+          <span class="gs-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+          <span class="gs-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </span>
+        </button>
+        <output id="status-badge" aria-live="polite" class="badge">Enrollment Required</output>
+      </div>
     </div>
   </header>
 
