@@ -15,7 +15,8 @@ Demo video: [screenshots/demo.mov](screenshots/demo.mov)
 - **Enrollment:** Type a passphrase 3 times in a row. It averages the gaps between keys and saves the profile in `localStorage`.
 - **Verification:** Type the passphrase again and it compares your live timing against the saved profile, giving a match percentage and an Unlocked/Denied result (75% threshold).
 - **Tolerance slider:** Adjusts how strict the timing check is (from ±50ms to ±500ms). Dragging it re-scores your last attempt right away.
-- **Modes & history:** Includes both Strict Millisecond mode and Normalized mode (compares relative rhythm speed instead of raw ms), plus a list of your last 5 attempts.
+- **Modes & history:** Includes both Strict Millisecond mode and Normalized mode (tempo-scaled relative rhythm), plus a list of your last 5 attempts.
+- **Extras:** Includes a `Simulate Impostor` button, a `Protected Vault Note` revealed only when unlocked, `Hide/Show` passphrase toggles, and a Light/Dark Glass theme switch.
 - **Input checks:** Blocks pasting into the inputs, ignores held-down key repeats (`event.repeat`), and handles Backspace cleanly.
 
 ## Running locally
