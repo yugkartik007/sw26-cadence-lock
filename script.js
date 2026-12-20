@@ -194,6 +194,12 @@
   function enterVerifyMode() {
     els.panelEnroll.hidden = true;
     els.panelVerify.hidden = false;
+    if (els.verifyInput) els.verifyInput.value = '';
+    liveStamps = [];
+    lastAttempt = null;
+    renderCadence([]);
+    if (els.verdict) els.verdict.className = 'verdict';
+    syncSecretVault(false);
     if (els.statMean) els.statMean.textContent = Math.round(profile.overallMean) + ' ms';
     if (els.statDate) els.statDate.textContent = new Date(profile.createdAt).toLocaleDateString('en-IN');
     if (els.badge) {
@@ -513,6 +519,8 @@
     history = [];
     liveStamps = [];
     lastAttempt = null;
+    if (els.verifyInput) els.verifyInput.value = '';
+    if (els.enrollInput) els.enrollInput.value = '';
     enrollState = { text: null, gapsByRound: [] };
     markRoundDone(0);
     if (els.enrollFeedback) els.enrollFeedback.textContent = '';
