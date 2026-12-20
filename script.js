@@ -320,8 +320,8 @@
     if (!box) return;
     box.className = 'verdict show ' + (passed ? 'pass' : 'fail');
     const title = document.createElement('h3');
-    title.textContent = passed ? '◈ UNLOCKED — RHYTHM VERIFIED'
-      : (isTextMismatch ? '✕ DENIED — TEXT MISMATCH' : '✕ DENIED');
+    title.textContent = passed ? 'Unlocked — Rhythm Verified'
+      : (isTextMismatch ? 'Denied — Text Mismatch' : 'Denied');
     const sim = document.createElement('div');
     const simEl = document.createElement('span');
     simEl.className = 'sim';

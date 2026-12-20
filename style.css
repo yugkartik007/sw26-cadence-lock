@@ -109,13 +109,8 @@ section {
 @media (max-width: 900px) { .cockpit-grid { grid-template-columns: 1fr; } }
 
 h1 {
-  font-size: clamp(22px, 3.6vw, 28px); font-weight: 700;
-  letter-spacing: -0.025em; margin: 0 0 8px;
-}
-h1::after {
-  content: ""; display: block; width: 44px; height: 3px;
-  background: linear-gradient(90deg, var(--accent-2), var(--accent));
-  border-radius: 99px; margin-top: 10px;
+  font-size: clamp(24px, 3.6vw, 32px); font-weight: 700;
+  letter-spacing: -0.03em; margin: 0 0 10px;
 }
 .lede { margin: 0 0 22px; color: var(--muted); max-width: 58ch; font-size: 14.5px; }
 .lede strong { color: var(--ink); }

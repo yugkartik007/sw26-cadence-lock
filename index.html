@@ -13,19 +13,18 @@
 
   <header class="masthead">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
       <div class="brand-text">
-        <strong>CADENC<span class="hl">E</span>LOCK</strong>
-        <small>KEYSTROKE RHYTHM AUTHENTICATOR</small>
+        <strong>CadenceLock</strong>
+        <small>Keystroke Rhythm Authenticator</small>
       </div>
     </div>
-    <output id="status-badge" aria-live="polite" class="badge">ENROLLMENT REQUIRED</output>
+    <output id="status-badge" aria-live="polite" class="badge">Enrollment Required</output>
   </header>
 
   <main class="stage">
 
         <section id="panel-enroll" aria-labelledby="enroll-title">
-      <h1 id="enroll-title">ENROLL YOUR KEYS</h1>
+      <h1 id="enroll-title">Enroll your keystrokes</h1>
       <p class="lede">
         CadenceLock does not check <em>what</em> you type — it checks <strong>how fast
         between each keystroke</strong>. Type the same passphrase three times to build
@@ -43,7 +42,7 @@
         <input id="enroll-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
                spellcheck="false" placeholder="enter a passphrase · min 4 chars · press Enter">
         <div class="field-row">
-          <button id="enroll-next" class="btn" type="submit">SUBMIT ROUND <kbd>↵</kbd></button>
+          <button id="enroll-next" class="btn" type="submit">Submit Round</button>
           <output id="enroll-feedback" aria-live="polite"></output>
         </div>
       </form>
@@ -52,7 +51,7 @@
         <section id="panel-verify" hidden aria-labelledby="verify-title">
       <div class="cockpit-grid">
         <div class="cockpit-left">
-          <h1 id="verify-title">UNLOCK BY RHYTHM</h1>
+          <h1 id="verify-title">Unlock by rhythm</h1>
           <p class="lede">Type your enrolled passphrase. The authenticator compares the
             <strong>inter-key rhythm</strong> of this attempt against your stored profile.</p>
 
@@ -68,9 +67,9 @@
             <input id="verify-input" class="keyline" type="text" autocomplete="off" autocapitalize="off"
                    spellcheck="false" placeholder="awaiting keystrokes…">
             <div class="field-row">
-              <button id="verify-submit" class="btn accent" type="submit">VERIFY RHYTHM <kbd>↵</kbd></button>
-              <button id="reenroll" class="btn ghost" type="button">RE-ENROLL</button>
-              <button id="clear-profile" class="btn ghost danger" type="button">CLEAR PROFILE</button>
+              <button id="verify-submit" class="btn accent" type="submit">Verify Rhythm</button>
+              <button id="reenroll" class="btn ghost" type="button">Re-enroll</button>
+              <button id="clear-profile" class="btn ghost danger" type="button">Clear Profile</button>
             </div>
           </form>
 
