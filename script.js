@@ -1,23 +1,7 @@
-/* ============================================================================
-   CADENCELOCK :: script.js
-   Keystroke-rhythm authenticator — enrollment, live cadence bars, scoring,
-   input hygiene, history. Zero side effects, zero console noise.
-
-   CHECKPOINT MAP
-   CP-1 Enrollment: submitRound() × 3 → per-gap-position statistics →
-        saveProfile() (localStorage, guarded)
-   CP-2 Verification: scoreAttempt() (strict-ms & normalized modes) →
-        showVerdict() with similarity % + UNLOCK FLOOR 75%
-   CP-3 Hygiene + live bars: guardKeystroke() blocks paste, skips
-        event.repeat; resync() keeps stamps in lockstep with the input
-        (backspace-safe); renderCadence() paints expected vs actual bars
-   ============================================================================ */
 'use strict';
 
 (function () {
-  /* ------------------------------------------------------------------ *
-   * 0 · CONSTANTS + STORAGE (all guarded — no uncaught paths)
-   * ------------------------------------------------------------------ */
+  // 0 · CONSTANTS + STORAGE (all guarded — no uncaught paths)
   const STORE_KEY = 'cadence-lock.profile.v1';
   const HISTORY_KEY = 'cadence-lock.history.v1';
   const UNLOCK_FLOOR = 0.75;            // 75% similarity to unlock
@@ -39,9 +23,7 @@
     try { localStorage.removeItem(key); } catch (err) { /* no-op */ }
   }
 
-  /* ------------------------------------------------------------------ *
-   * 1 · DOM REFERENCES (guarded — the app degrades silently, never throws)
-   * ------------------------------------------------------------------ */
+  // 1 · DOM REFERENCES (guarded — the app degrades silently, never throws)
   const $ = (id) => document.getElementById(id);
   const els = {
     badge: $('status-badge'),
@@ -69,9 +51,7 @@
 
   if (!els.enrollInput || !els.verifyInput) return; // page structure broken — bail clean
 
-  /* ------------------------------------------------------------------ *
-   * 2 · STATE
-   * ------------------------------------------------------------------ */
+  // 2 · STATE
   let profile = loadProfile();          // { text, perPos:[{mean,min,max,n}], createdAt }
   let enrollState = { text: null, gapsByRound: [] };
   let liveStamps = [];                 // performance.now() per typed char (verify input)
@@ -88,9 +68,7 @@
     return Array.isArray(h) ? h : [];
   }
 
-  /* ------------------------------------------------------------------ *
-   * 3 · INPUT HYGIENE — paste block, repeat block, backspace resync
-   * ------------------------------------------------------------------ */
+  // 3 · INPUT HYGIENE — paste block, repeat block, backspace resync
   function isPrintableKey(ev) {
     return ev && (ev.key === ' ' || (ev.key && ev.key.length === 1));
   }
@@ -134,9 +112,7 @@
   // Live field stamps persist while typing (verify uses them for bars + score)
   attachHygiene(els.verifyInput, () => liveStamps, (s) => { liveStamps = s; });
 
-  /* ------------------------------------------------------------------ *
-   * 4 · ENROLLMENT — 3 rounds → per-position gap statistics
-   * ------------------------------------------------------------------ */
+  // 4 · ENROLLMENT — 3 rounds → per-position gap statistics
   function submitRound() {
     const text = els.enrollInput.value;
     if (text.length < MIN_PASS_LEN) {
@@ -220,9 +196,7 @@
     els.verifyInput.focus();
   }
 
-  /* ------------------------------------------------------------------ *
-   * 5 · SCORING — strict-ms & normalized modes
-   * ------------------------------------------------------------------ */
+  // 5 · SCORING — strict-ms & normalized modes
   function scoreAttempt(actualGaps, tolMs, mode) {
     if (!profile || !actualGaps.length) return { similarity: 0, perGap: [] };
     const perGap = [];
@@ -249,9 +223,7 @@
     return { similarity: similarity, perGap: perGap };
   }
 
-  /* ------------------------------------------------------------------ *
-   * 6 · LIVE CADENCE BARS (expected ▮ vs actual ▮ per character)
-   * ------------------------------------------------------------------ */
+  // 6 · LIVE CADENCE BARS (expected ▮ vs actual ▮ per character)
   function renderCadence(liveGaps) {
     const track = els.cadenceTrack;
     if (!track) return;
@@ -314,9 +286,7 @@
     return Math.abs(actMs - expMs) <= tol ? ' match' : '';
   }
 
-  /* ------------------------------------------------------------------ *
-   * 7 · VERIFICATION FLOW
-   * ------------------------------------------------------------------ */
+  // 7 · VERIFICATION FLOW
   function submitVerify() {
     if (!profile) return;
     const text = els.verifyInput.value;
@@ -426,9 +396,7 @@
     list.replaceChildren(frag);
   }
 
-  /* ------------------------------------------------------------------ *
-   * 8 · TOLERANCE SLIDER + MODE SWITCH (re-scores last attempt live)
-   * ------------------------------------------------------------------ */
+  // 8 · TOLERANCE SLIDER + MODE SWITCH (re-scores last attempt live)
   function onToleranceInput() {
     const v = els.tolerance ? Number(els.tolerance.value) : 150;
     if (els.toleranceValue) els.toleranceValue.textContent = '±' + v + ' ms';
@@ -454,9 +422,7 @@
     renderCadence(gapsFrom(liveStamps)); // recolor bars under the new mode
   }
 
-  /* ------------------------------------------------------------------ *
-   * 9 · RESET PATHS
-   * ------------------------------------------------------------------ */
+  // 9 · RESET PATHS
   function clearProfile() {
     safeRemove(STORE_KEY);
     safeRemove(HISTORY_KEY);
@@ -482,9 +448,7 @@
     clearProfile();
   }
 
-  /* ------------------------------------------------------------------ *
-   * 10 · TOASTS (aria-live region, self-dismissing)
-   * ------------------------------------------------------------------ */
+  // 10 · TOASTS (aria-live region, self-dismissing)
   function toast(msg, kind) {
     if (!els.toastRegion) return;
     const t = document.createElement('div');
@@ -494,9 +458,7 @@
     window.setTimeout(function () { if (t.parentNode) t.remove(); }, 3600);
   }
 
-  /* ------------------------------------------------------------------ *
-   * 11 · BOOT
-   * ------------------------------------------------------------------ */
+  // 11 · BOOT
   function boot() {
     if (els.enrollForm) {
       els.enrollForm.addEventListener('submit', (ev) => { ev.preventDefault(); submitRound(); });

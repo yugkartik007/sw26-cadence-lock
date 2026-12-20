@@ -1,19 +1,4 @@
 <!doctype html>
-<!-- ============================================================================
-  TASK_01 — CADENCE_LOCK.JS :: CadenceLock (Lite) — Keystroke Rhythm Authenticator
-  Script Wars 2026 · Pure Vanilla HTML / CSS / JS · Zero frameworks, zero CDNs
-
-  CHECKPOINT MAP (judging anchors)
-  CP-1  Enrollment: 3 repetition rounds → per-position mean inter-key gaps → localStorage
-        (code: submitRound(), finishEnrollment(), saveProfile())
-  CP-2  Verification: live attempt scored against stored profile via configurable
-        tolerance slider + UNLOCKED/DENIED verdict with numeric similarity %
-        (code: scoreAttempt(), submitVerify(), showVerdict())
-  CP-3  Input hygiene + live cadence bars: paste blocked, event.repeat ignored,
-        Backspace pops timestamps in lockstep with the input value, expected vs
-        actual beat bars render live per character
-        (code: guardKeystroke(), onBackspace(), resyncFromInput(), renderCadence())
-============================================================================= -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -39,8 +24,7 @@
 
   <main class="stage">
 
-    <!-- ============================ ENROLL PANEL ============================ -->
-    <section id="panel-enroll" aria-labelledby="enroll-title">
+        <section id="panel-enroll" aria-labelledby="enroll-title">
       <h1 id="enroll-title">ENROLL YOUR KEYS</h1>
       <p class="lede">
         CadenceLock does not check <em>what</em> you type — it checks <strong>how fast
@@ -65,8 +49,7 @@
       </form>
     </section>
 
-    <!-- ============================ VERIFY PANEL ============================ -->
-    <section id="panel-verify" hidden aria-labelledby="verify-title">
+        <section id="panel-verify" hidden aria-labelledby="verify-title">
       <h1 id="verify-title">UNLOCK BY RHYTHM</h1>
       <p class="lede">Type your enrolled passphrase. The authenticator compares the
         <strong>inter-key rhythm</strong> of this attempt against your stored profile.</p>
